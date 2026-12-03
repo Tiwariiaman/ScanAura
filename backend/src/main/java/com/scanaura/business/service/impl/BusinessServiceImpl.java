@@ -7,7 +7,9 @@
     import com.scanaura.business.entity.Business;
     import com.scanaura.business.repository.BusinessRepository;
     import com.scanaura.business.service.BusinessService;
+import com.scanaura.business.service.BusinessTypePolicy;
     import com.scanaura.common.exception.BusinessException;
+import com.scanaura.common.enums.OrderingMode;
     import com.scanaura.common.util.SecurityUtil;
     import com.scanaura.image.service.ImageService;
     import com.scanaura.qr.repository.QrScanDailyRepository;
@@ -15,6 +17,7 @@
     import com.scanaura.subscription.entity.Subscription;
     import com.scanaura.subscription.repository.SubscriptionRepository;
     import com.scanaura.subscription.service.SubscriptionService;
+import com.scanaura.subscription.service.PlanFeatureAccessService;
     import lombok.RequiredArgsConstructor;
     import org.springframework.stereotype.Service;
     import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@
 
         private final SubscriptionRepository subscriptionRepository;
         private final QrScanDailyRepository qrScanDailyRepository;
+    private final PlanFeatureAccessService featureAccess;
 
         @Override
         @Transactional
@@ -60,13 +64,7 @@
                     request.getBusinessType()
             );
 
-            // Default supported services on for new businesses; owners can turn them off.
-            business.setDineInEnabled(request.getDineInEnabled() == null || request.getDineInEnabled());
-            business.setTakeawayEnabled(request.getTakeawayEnabled() == null || request.getTakeawayEnabled());
-            business.setDeliveryEnabled(request.getDeliveryEnabled() == null || request.getDeliveryEnabled());
-            business.setRoomServiceEnabled(request.getRoomServiceEnabled() == null || request.getRoomServiceEnabled());
-            business.setSelfServiceEnabled(request.getSelfServiceEnabled() == null || request.getSelfServiceEnabled());
-            business.setPickupEnabled(request.getPickupEnabled() == null || request.getPickupEnabled());
+            BusinessTypePolicy.applyNewBusinessDefaults(business, request);
 
             business.setPhone(
                     request.getPhone()
@@ -294,9 +292,14 @@
                     request.getBusinessName()
             );
 
-            business.setBusinessType(
-                    request.getBusinessType()
-            );
+            // Business type is immutable after initial onboarding.
+            // Keep the stored type even if an old client sends a changed value.
+            if (request.getBusinessType() != null
+                    && request.getBusinessType() != business.getBusinessType()) {
+                throw new BusinessException(
+                        "Business type cannot be changed after registration."
+                );
+            }
 
             business.setPhone(
                     request.getPhone()
@@ -482,6 +485,18 @@
                 Business business
         ) {
 
+            boolean productOrderingEligible = business.getBusinessType() == com.scanaura.common.enums.BusinessType.FOOD
+                    || BusinessTypePolicy.supportsRetailFulfilment(business.getBusinessType());
+            boolean fullOrderingAvailable = productOrderingEligible
+                    ? featureAccess.hasBusinessFeature(business, "FULL_ORDERING")
+                    : business.getBusinessType() == com.scanaura.common.enums.BusinessType.HOTEL
+                        && featureAccess.hasBusinessFeature(business, "HOTEL_OPERATIONS");
+            OrderingMode effectiveOrderingMode =
+                    (business.getBusinessType() == com.scanaura.common.enums.BusinessType.HOTEL && fullOrderingAvailable)
+                            || (business.getOrderingMode() == OrderingMode.FULL_ORDERING && fullOrderingAvailable)
+                            ? OrderingMode.FULL_ORDERING
+                            : OrderingMode.WHATSAPP;
+
             return BusinessResponse.builder()
                     .id(
                             business.getId()
@@ -492,6 +507,8 @@
                     .businessType(
                             business.getBusinessType()
                     )
+                    .orderingMode(effectiveOrderingMode)
+                    .fullOrderingAvailable(fullOrderingAvailable)
                     .logoUrl(
                             business.getLogoUrl()
                     )
@@ -730,6 +747,10 @@
 
                     .businessId(
                             business.getId()
+                    )
+
+                    .businessType(
+                            business.getBusinessType()
                     )
 
                     .businessName(

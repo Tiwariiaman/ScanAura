@@ -36,6 +36,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final BusinessRepository businessRepository;
     private final SubscriptionRequestRepository subscriptionRequestRepository;
     private final ImageService imageService;
+    private final com.scanaura.subscription.service.PlanFeatureAccessService featureAccess;
 
     @Override
     public void createTrialSubscription(Business business) {
@@ -195,6 +196,9 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             throw new BusinessException("Selected plan is inactive.");
         }
 
+        featureAccess.requirePlanCompatible(business, plan, request.getBillingCycle());
+        validateConfiguredPrice(plan, request.getBillingCycle());
+
         if (request.getBillingCycle() == BillingCycle.MONTHLY
                 && plan.getMonthlyPrice() == null) {
 
@@ -320,6 +324,11 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                                 new BusinessException(
                                         "Subscription not found."
                                 ));
+
+        featureAccess.requirePlanCompatible(
+                request.getBusiness(), request.getPlan(), request.getBillingCycle()
+        );
+        validateConfiguredPrice(request.getPlan(), request.getBillingCycle());
 
         subscription.setPlan(request.getPlan());
 
@@ -480,6 +489,9 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             throw new BusinessException("Selected plan is inactive.");
         }
 
+        featureAccess.requirePlanCompatible(business, plan, billingCycle);
+        validateConfiguredPrice(plan, billingCycle);
+
         Subscription subscription = subscriptionRepository
                 .findByBusiness(business)
                 .orElseThrow(() ->
@@ -519,5 +531,16 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         }
 
         subscriptionRepository.save(subscription);
+    }
+
+    private void validateConfiguredPrice(Plan plan, BillingCycle cycle) {
+        BigDecimal price = switch (cycle) {
+            case MONTHLY -> plan.getMonthlyPrice();
+            case HALF_YEARLY -> plan.getHalfYearlyPrice();
+            case YEARLY -> plan.getYearlyPrice();
+        };
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("The selected plan price has not been configured. Please contact ScanAura support.");
+        }
     }
 }

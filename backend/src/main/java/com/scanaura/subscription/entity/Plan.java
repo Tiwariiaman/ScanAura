@@ -1,6 +1,7 @@
 package com.scanaura.subscription.entity;
 
 import com.scanaura.common.entity.BaseEntity;
+import com.scanaura.common.enums.BusinessType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.UuidGenerator;
@@ -44,4 +45,9 @@ public class Plan extends BaseEntity {
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal halfYearlyPrice;
+
+    /** Null means the plan is available to every business type. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "business_type_scope", length = 30)
+    private BusinessType businessTypeScope;
 }

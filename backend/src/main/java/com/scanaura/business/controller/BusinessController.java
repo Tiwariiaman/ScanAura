@@ -3,6 +3,8 @@ package com.scanaura.business.controller;
 import com.scanaura.business.dto.BusinessDashboardResponse;
 import com.scanaura.business.dto.BusinessRequest;
 import com.scanaura.business.dto.BusinessResponse;
+import com.scanaura.business.dto.OrderingModeUpdateRequest;
+import com.scanaura.business.service.BusinessOrderingModeService;
 import com.scanaura.business.repository.BusinessRepository;
 import com.scanaura.business.service.BusinessService;
 import com.scanaura.common.response.ApiResponse;
@@ -23,6 +25,7 @@ public class BusinessController {
 
     private final BusinessService businessService;
     private final BusinessRepository businessRepository;
+    private final BusinessOrderingModeService orderingModeService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BusinessResponse>> createBusiness(
@@ -67,6 +70,17 @@ public class BusinessController {
                         response
                 )
         );
+    }
+
+    @PatchMapping("/ordering-mode")
+    public ResponseEntity<ApiResponse<BusinessResponse>> updateOrderingMode(
+            @Valid @RequestBody OrderingModeUpdateRequest request
+    ) {
+        orderingModeService.updateCurrentBusiness(request.getOrderingMode());
+        BusinessResponse response = businessService.getMyBusiness();
+        return ResponseEntity.ok(new ApiResponse<>(
+                true, "Ordering mode updated successfully.", response
+        ));
     }
 
     @DeleteMapping

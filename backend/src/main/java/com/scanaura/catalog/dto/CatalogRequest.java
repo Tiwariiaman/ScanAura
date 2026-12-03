@@ -7,12 +7,16 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.List;
 
 @Getter
 @Setter
 public class CatalogRequest {
 
     private UUID categoryId;
+
+    @jakarta.validation.Valid
+    private List<CatalogVariantRequest> variants;
 
     @NotBlank(message = "Item name is required")
     private String name;
@@ -27,6 +31,14 @@ public class CatalogRequest {
     )
     private BigDecimal price;
 
+    @DecimalMin(value = "0.0", inclusive = false,
+            message = "Original price must be greater than zero when provided")
+    private BigDecimal originalPrice;
+
+    @DecimalMin(value = "0.0", inclusive = false,
+            message = "Offer price must be greater than zero when provided")
+    private BigDecimal offerPrice;
+
     private String imageUrl;
 
     private String imagePublicId;
@@ -34,6 +46,8 @@ public class CatalogRequest {
     private Boolean veg;
 
     private Boolean available = true;
+
+    private Boolean active;
 
     private Boolean bestSeller = false;
 

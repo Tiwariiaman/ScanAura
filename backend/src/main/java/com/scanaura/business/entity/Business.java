@@ -3,6 +3,7 @@ package com.scanaura.business.entity;
 import com.scanaura.auth.entity.User;
 import com.scanaura.common.entity.BaseEntity;
 import com.scanaura.common.enums.BusinessType;
+import com.scanaura.common.enums.OrderingMode;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,6 +24,10 @@ public class Business extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BusinessType businessType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ordering_mode", nullable = false, length = 20)
+    private OrderingMode orderingMode = OrderingMode.WHATSAPP;
 
     private String logoUrl;
 

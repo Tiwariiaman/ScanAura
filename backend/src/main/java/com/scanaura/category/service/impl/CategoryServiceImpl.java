@@ -40,7 +40,7 @@ public class CategoryServiceImpl implements CategoryService {
         category.setBusiness(business);
         category.setName(request.getName());
         category.setDisplayOrder(request.getDisplayOrder());
-        category.setActive(true);
+        category.setActive(request.getActive() != null ? request.getActive() : true);
 
         Category savedCategory = categoryRepository.save(category);
 
@@ -74,6 +74,9 @@ public class CategoryServiceImpl implements CategoryService {
 
         category.setName(request.getName());
         category.setDisplayOrder(request.getDisplayOrder());
+        if (request.getActive() != null) {
+            category.setActive(request.getActive());
+        }
 
         Category updatedCategory = categoryRepository.save(category);
 

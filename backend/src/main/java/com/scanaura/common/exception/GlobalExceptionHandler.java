@@ -1,6 +1,8 @@
 package com.scanaura.common.exception;
 
 import com.scanaura.common.response.ApiResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -8,169 +10,91 @@ import org.springframework.transaction.TransactionSystemException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(CustomException.class)
-    public ResponseEntity<ApiResponse<Object>> handleCustomException(
-            CustomException ex) {
-
-        ApiResponse<Object> response =
-                new ApiResponse<>(
-                        false,
-                        ex.getMessage(),
-                        null
-                );
-
-        return new ResponseEntity<>(
-                response,
-                HttpStatus.BAD_REQUEST
-        );
+    public ResponseEntity<ApiResponse<Object>> handleCustomException(CustomException ex) {
+        return ResponseEntity.badRequest().body(new ApiResponse<>(false, ex.getMessage(), null));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiResponse<Object>> handleResourceNotFound(
-            ResourceNotFoundException ex) {
-
-        ApiResponse<Object> response =
-                new ApiResponse<>(
-                        false,
-                        ex.getMessage(),
-                        null
-                );
-
-        return new ResponseEntity<>(
-                response,
-                HttpStatus.NOT_FOUND
-        );
+    public ResponseEntity<ApiResponse<Object>> handleResourceNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiResponse<>(false, ex.getMessage(), null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Object>> handleValidation(
-            MethodArgumentNotValidException ex) {
-
-        String error = ex.getBindingResult()
-                .getFieldError() != null
-                ? ex.getBindingResult()
-                .getFieldError()
-                .getDefaultMessage()
+    public ResponseEntity<ApiResponse<Object>> handleValidation(MethodArgumentNotValidException ex) {
+        String error = ex.getBindingResult().getFieldError() != null
+                ? ex.getBindingResult().getFieldError().getDefaultMessage()
                 : "Validation failed.";
-
-        return ResponseEntity
-                .badRequest()
-                .body(
-                        new ApiResponse<>(
-                                false,
-                                error,
-                                null
-                        )
-                );
+        return ResponseEntity.badRequest().body(new ApiResponse<>(false, error, null));
     }
 
     @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ApiResponse<Object>> handleBusinessException(
-            BusinessException ex) {
-
+    public ResponseEntity<ApiResponse<Object>> handleBusinessException(BusinessException ex) {
         String message = ex.getMessage();
-
-        ApiResponse<Object> response =
-                new ApiResponse<>(
-                        false,
-                        message,
-                        null
-                );
-
-
         HttpStatus status = HttpStatus.BAD_REQUEST;
-
-        if ("EMAIL_NOT_VERIFIED".equals(message)) {
+        if ("EMAIL_NOT_VERIFIED".equals(message)
+                || "Your subscription has expired. Please renew your plan.".equalsIgnoreCase(message)
+                || "This business is currently unavailable. Please try again later.".equalsIgnoreCase(message)) {
             status = HttpStatus.FORBIDDEN;
-
-        } else if ("Business not found.".equalsIgnoreCase(message)) {
-
+        } else if ("Business not found.".equalsIgnoreCase(message)
+                || "Subscription not found.".equalsIgnoreCase(message)) {
             status = HttpStatus.NOT_FOUND;
-
-        } else if ("Subscription not found.".equalsIgnoreCase(message)) {
-
-            status = HttpStatus.NOT_FOUND;
-
-        } else if ("Your subscription has expired. Please renew your plan."
-                .equalsIgnoreCase(message)) {
-
-            status = HttpStatus.FORBIDDEN;
-
-        } else if ("This business is currently unavailable. Please try again later."
-                .equalsIgnoreCase(message)) {
-
-            status = HttpStatus.FORBIDDEN;
         }
-
-
-        return new ResponseEntity<>(
-                response,
-                status
-        );
+        return ResponseEntity.status(status).body(new ApiResponse<>(false, message, null));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Object>> handleDataIntegrityViolation(
-            DataIntegrityViolationException ex) {
-
-        // Log the real database error on the server.
-        ex.printStackTrace();
-
-        ApiResponse<Object> response =
-                new ApiResponse<>(
-                        false,
-                        "Menu import failed because the data could not be saved. Please check the imported menu data.",
-                        null
-                );
-
-        return new ResponseEntity<>(
-                response,
-                HttpStatus.CONFLICT
-        );
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        String constraint = constraintName(ex);
+        log.error("Database constraint rejected {} (constraint={})", request.getRequestURI(),
+                constraint == null ? "unknown" : constraint, ex);
+        String message = isPublicHotelReservationRequest(request)
+                ? "Hotel booking could not be saved. Apply the latest hotel booking schema repair so hotel_reservations.room_id can remain empty until the owner assigns a physical room, then retry the booking."
+                : "The request conflicts with existing data. Please refresh and try again.";
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiResponse<>(false, message, null));
     }
 
     @ExceptionHandler(TransactionSystemException.class)
     public ResponseEntity<ApiResponse<Object>> handleTransactionException(
-            TransactionSystemException ex) {
+            TransactionSystemException ex, HttpServletRequest request) {
+        String constraint = constraintName(ex);
+        log.error("Database transaction could not be committed for {} (constraint={})",
+                request.getRequestURI(), constraint == null ? "unknown" : constraint, ex);
+        String message = isPublicHotelReservationRequest(request)
+                ? "Hotel booking could not be completed because the reservation could not be saved. Apply the latest hotel booking schema repair and try again."
+                : "The request could not be saved. Please refresh and try again.";
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiResponse<>(false, message, null));
+    }
 
-        ex.printStackTrace();
+    private boolean isPublicHotelReservationRequest(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        return path != null && path.startsWith("/api/public/hotels/")
+                && path.contains("/reservations");
+    }
 
-        ApiResponse<Object> response =
-                new ApiResponse<>(
-                        false,
-                        "Menu import could not be completed because the database transaction failed.",
-                        null
-                );
-
-        return new ResponseEntity<>(
-                response,
-                HttpStatus.CONFLICT
-        );
+    private String constraintName(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+                    && violation.getConstraintName() != null) {
+                return violation.getConstraintName();
+            }
+        }
+        return null;
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Object>> handleGenericException(
-            Exception ex) {
-
-        // IMPORTANT:
-        // Keep the actual exception in backend logs,
-        // but don't expose internal database/server details to customers.
-        ex.printStackTrace();
-
-        ApiResponse<Object> response =
-                new ApiResponse<>(
-                        false,
-                        "Unable to complete this request. Please try again.",
-                        null
-                );
-
-        return new ResponseEntity<>(
-                response,
-                HttpStatus.INTERNAL_SERVER_ERROR
-        );
+    public ResponseEntity<ApiResponse<Object>> handleGenericException(Exception ex) {
+        log.error("Unhandled API error", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiResponse<>(false, "Unable to complete this request. Please try again.", null));
     }
 }

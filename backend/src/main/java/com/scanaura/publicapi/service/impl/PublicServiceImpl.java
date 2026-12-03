@@ -18,12 +18,18 @@ import com.scanaura.qr.entity.QrCode;
 import com.scanaura.qr.repository.QrCodeRepository;
 import com.scanaura.qr.service.QrScanService;
 import com.scanaura.subscription.service.SubscriptionValidationService;
+import com.scanaura.subscription.repository.SubscriptionRepository;
+import com.scanaura.subscription.repository.PlanFeatureEntitlementRepository;
+import com.scanaura.subscription.entity.Subscription;
+import com.scanaura.common.enums.BusinessType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.time.LocalDate;
+import com.scanaura.common.enums.OrderingMode;
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +40,8 @@ public class PublicServiceImpl implements PublicService {
     private final CategoryRepository categoryRepository;
     private final CatalogRepository catalogRepository;
     private final SubscriptionValidationService subscriptionValidationService;
+    private final SubscriptionRepository subscriptionRepository;
+    private final PlanFeatureEntitlementRepository entitlementRepository;
     private final QrScanService qrScanService;
 
     private final GalleryImageRepository galleryImageRepository;
@@ -44,6 +52,8 @@ public class PublicServiceImpl implements PublicService {
      * whether loyalty is enabled for the public landing page.
      */
     private final LoyaltySettingsRepository loyaltySettingsRepository;
+
+    private final com.scanaura.payment.service.PaymentSettingsService paymentSettingsService;
 
     @Override
     public LandingResponse getLandingPage(String qrCode) {
@@ -129,6 +139,23 @@ public class PublicServiceImpl implements PublicService {
          * If no LoyaltySettings row exists for this business,
          * loyalty is considered disabled.
          */
+        Subscription subscription = subscriptionRepository.findByBusiness(business).orElse(null);
+        boolean hotelOperationsAvailable = business.getBusinessType() == BusinessType.HOTEL
+                && hasEntitlement(subscription, "HOTEL_OPERATIONS");
+        boolean productOrderingEligible = business.getBusinessType() == BusinessType.FOOD
+                || business.getBusinessType() == BusinessType.RETAIL
+                || business.getBusinessType() == BusinessType.ECOMMERCE
+                || business.getBusinessType() == BusinessType.PERSONAL_BRAND;
+        boolean fullOrderingAvailable = (productOrderingEligible && hasEntitlement(subscription, "FULL_ORDERING"))
+                || (business.getBusinessType() == BusinessType.HOTEL && hotelOperationsAvailable);
+        OrderingMode effectiveOrderingMode =
+                (business.getBusinessType() == BusinessType.HOTEL && hotelOperationsAvailable)
+                        || (productOrderingEligible && business.getOrderingMode() == OrderingMode.FULL_ORDERING && fullOrderingAvailable)
+                        ? OrderingMode.FULL_ORDERING
+                        : OrderingMode.WHATSAPP;
+        boolean serviceOperationsAvailable = business.getBusinessType() == BusinessType.SERVICES
+                && (hasEntitlement(subscription, "APPOINTMENTS") || hasEntitlement(subscription, "QUEUE_MANAGEMENT"));
+
         boolean loyaltyAvailable =
                 loyaltySettingsRepository
                         .findByBusinessId(business.getId())
@@ -141,6 +168,11 @@ public class PublicServiceImpl implements PublicService {
                 .businessName(business.getBusinessName())
                 .publicSlug(business.getPublicSlug())
                 .businessType(business.getBusinessType())
+                .orderingMode(effectiveOrderingMode)
+                .fullOrderingEnabled(fullOrderingAvailable)
+                .serviceOperationsEnabled(serviceOperationsAvailable)
+                .hotelOperationsEnabled(hotelOperationsAvailable)
+                .paymentOptions(paymentSettingsService.publicSettings(business).options())
                 .city(business.getCity())
                 .logoUrl(business.getLogoUrl())
 
@@ -155,19 +187,19 @@ public class PublicServiceImpl implements PublicService {
                 )
 
                 .whatsapp(
-                        whatsappAvailable
+                        hasValue(business.getWhatsapp())
                                 ? business.getWhatsapp()
                                 : null
                 )
                 .whatsappEnabled(
                         whatsappAvailable
                 )
-                .dineInEnabled(business.isDineInEnabled())
-                .takeawayEnabled(business.isTakeawayEnabled())
-                .deliveryEnabled(business.isDeliveryEnabled())
-                .roomServiceEnabled(business.isRoomServiceEnabled())
-                .selfServiceEnabled(business.isSelfServiceEnabled())
-                .pickupEnabled(business.isPickupEnabled())
+                .dineInEnabled(com.scanaura.business.service.BusinessTypePolicy.supportsFulfilment(business.getBusinessType(), "DINE_IN") && business.isDineInEnabled())
+                .takeawayEnabled(com.scanaura.business.service.BusinessTypePolicy.supportsFulfilment(business.getBusinessType(), "TAKEAWAY") && business.isTakeawayEnabled())
+                .deliveryEnabled(com.scanaura.business.service.BusinessTypePolicy.supportsFulfilment(business.getBusinessType(), "DELIVERY") && business.isDeliveryEnabled())
+                .roomServiceEnabled(com.scanaura.business.service.BusinessTypePolicy.supportsFulfilment(business.getBusinessType(), "ROOM_SERVICE") && business.isRoomServiceEnabled())
+                .selfServiceEnabled(com.scanaura.business.service.BusinessTypePolicy.supportsFulfilment(business.getBusinessType(), "SELF_SERVICE") && business.isSelfServiceEnabled())
+                .pickupEnabled(com.scanaura.business.service.BusinessTypePolicy.supportsFulfilment(business.getBusinessType(), "PICKUP") && business.isPickupEnabled())
 
                 // Location
                 .address(business.getAddress())
@@ -395,7 +427,18 @@ public class PublicServiceImpl implements PublicService {
                             .id(catalog.getId() == null ? null : catalog.getId().toString())
                             .name(catalog.getName())
                             .description(catalog.getDescription())
-                            .price(catalog.getPrice())
+                            .price(catalog.getOfferPrice() != null ? catalog.getOfferPrice()
+                                    : (catalog.getOriginalPrice() != null ? catalog.getOriginalPrice() : catalog.getPrice()))
+                            .originalPrice(catalog.getOriginalPrice())
+                            .offerPrice(catalog.getOfferPrice())
+                            .discountPercentage(catalog.getOriginalPrice() != null && catalog.getOfferPrice() != null
+                                    && catalog.getOriginalPrice().compareTo(catalog.getOfferPrice()) > 0
+                                    ? catalog.getOriginalPrice().subtract(catalog.getOfferPrice()).multiply(java.math.BigDecimal.valueOf(100))
+                                        .divide(catalog.getOriginalPrice(), 2, java.math.RoundingMode.HALF_UP) : null)
+                            .variants(catalog.getVariants() == null ? List.of() : catalog.getVariants().stream()
+                                    .filter(v -> Boolean.TRUE.equals(v.getActive()))
+                                    .map(v -> com.scanaura.catalog.dto.CatalogVariantResponse.builder().id(v.getId()).name(v.getName())
+                                            .price(v.getPrice()).active(v.getActive()).displayOrder(v.getDisplayOrder()).build()).toList())
                             .imageUrl(catalog.getImageUrl())
                             .veg(catalog.getVeg())
                             .available(catalog.getAvailable())
@@ -422,7 +465,18 @@ public class PublicServiceImpl implements PublicService {
                         .id(catalog.getId() == null ? null : catalog.getId().toString())
                         .name(catalog.getName())
                         .description(catalog.getDescription())
-                        .price(catalog.getPrice())
+                        .price(catalog.getOfferPrice() != null ? catalog.getOfferPrice()
+                                : (catalog.getOriginalPrice() != null ? catalog.getOriginalPrice() : catalog.getPrice()))
+                        .originalPrice(catalog.getOriginalPrice())
+                        .offerPrice(catalog.getOfferPrice())
+                        .discountPercentage(catalog.getOriginalPrice() != null && catalog.getOfferPrice() != null
+                                && catalog.getOriginalPrice().compareTo(catalog.getOfferPrice()) > 0
+                                ? catalog.getOriginalPrice().subtract(catalog.getOfferPrice()).multiply(java.math.BigDecimal.valueOf(100))
+                                    .divide(catalog.getOriginalPrice(), 2, java.math.RoundingMode.HALF_UP) : null)
+                        .variants(catalog.getVariants() == null ? List.of() : catalog.getVariants().stream()
+                                .filter(v -> Boolean.TRUE.equals(v.getActive()))
+                                .map(v -> com.scanaura.catalog.dto.CatalogVariantResponse.builder().id(v.getId()).name(v.getName())
+                                        .price(v.getPrice()).active(v.getActive()).displayOrder(v.getDisplayOrder()).build()).toList())
                         .imageUrl(catalog.getImageUrl())
                         .veg(catalog.getVeg())
                         .available(catalog.getAvailable())
@@ -473,5 +527,19 @@ public class PublicServiceImpl implements PublicService {
         }
 
         return qr.getBusiness();
+    }
+
+    private boolean hasEntitlement(Subscription subscription, String featureKey) {
+        if (subscription == null || subscription.getPlan() == null
+                || subscription.getStatus() == null
+                || !(subscription.getStatus().name().equals("ACTIVE")
+                    || subscription.getStatus().name().equals("TRIAL"))
+                || subscription.getEndDate() == null
+                || subscription.getEndDate().isBefore(LocalDate.now())) {
+            return false;
+        }
+        return entitlementRepository.findByPlan_IdAndFeatureKey(subscription.getPlan().getId(), featureKey)
+                .map(e -> Boolean.TRUE.equals(e.getEnabled()))
+                .orElse(false);
     }
 }

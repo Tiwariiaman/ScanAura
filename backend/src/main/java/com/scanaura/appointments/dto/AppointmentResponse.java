@@ -1,0 +1,3 @@
+package com.scanaura.appointments.dto;
+import com.scanaura.appointments.enums.AppointmentStatus; import lombok.Builder; import lombok.Getter; import java.time.*; import java.util.UUID;
+@Getter @Builder public class AppointmentResponse { private UUID id; private String referenceCode; private String businessName; private UUID serviceId; private String serviceName; private String customerName; private String customerPhone; private String customerEmail; private LocalDate date; private LocalDateTime startAt; private LocalDateTime endAt; private AppointmentStatus status; private String customerNote; private String ownerNote; private String rescheduleReason; }

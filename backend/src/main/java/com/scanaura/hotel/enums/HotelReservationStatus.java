@@ -1,0 +1,2 @@
+package com.scanaura.hotel.enums;
+public enum HotelReservationStatus { PENDING, AWAITING_PAYMENT, CONFIRMED, REJECTED, CHECKED_IN, CHECKOUT_REQUESTED, CHECKED_OUT, CANCELLED, NO_SHOW }

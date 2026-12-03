@@ -3,6 +3,7 @@ package com.scanaura.publicapi.dto;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Setter
@@ -19,6 +20,12 @@ public class MenuItemResponse {
 
     private BigDecimal price;
 
+    private BigDecimal originalPrice;
+
+    private BigDecimal offerPrice;
+
+    private BigDecimal discountPercentage;
+
     private String imageUrl;
 
     private Boolean veg;
@@ -28,5 +35,7 @@ public class MenuItemResponse {
     private Boolean bestSeller;
 
     private Boolean recommended;
+
+    private List<com.scanaura.catalog.dto.CatalogVariantResponse> variants;
 
 }

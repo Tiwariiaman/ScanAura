@@ -13,6 +13,23 @@
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V32__fix_half_yearly_billing_and_plan_pricing.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V33__scratch_daily_limit_per_business.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V34__add_referral_partner_pins.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V35__add_catalog_original_and_offer_prices.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V36__service_catalogue_and_universal_orders.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V37__business_operations_queue_and_appointments.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V38__hotel_guest_analytics_entitlements.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V39__business_type_plan_policy_and_tracking.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V40__business_ordering_mode.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V41__business_payment_settings.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V42__hotel_room_booking_guest_checkout_workflow.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V43__configure_hotel_pro_and_business_type_constraint.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V44__ensure_hotel_room_reservations_allow_unassigned_room.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V45__repair_hotel_pending_room_assignment_schema.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V46__allow_all_hotel_room_lifecycle_statuses.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V47__catalog_variants_and_order_snapshots.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V48__memorable_reference_codes.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V49__hotel_reservation_reference_codes.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V50__youpi_online_payment_attempts.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V51__catalog_variant_two_price_support.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V6__add_business_feature_controls.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V7__complete_business_feature_controls.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/db/migration/V9__add_social_links.sql" dialect="GenericSQL" />
@@ -30,5 +47,22 @@
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V30__fix_half_yearly_billing_and_plan_pricing.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V31__scratch_daily_limit_per_business.sql" dialect="GenericSQL" />
     <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V32__add_referral_partner_pins.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V33__add_catalog_original_and_offer_prices.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V34__service_catalogue_and_universal_orders.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V35__business_operations_queue_and_appointments.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V36__hotel_guest_analytics_entitlements.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V37__business_type_plan_policy_and_tracking.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V38__business_ordering_mode.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V39__business_payment_settings.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V40__hotel_room_booking_guest_checkout_workflow.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V41__configure_hotel_pro_and_business_type_constraint.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V42__ensure_hotel_room_reservations_allow_unassigned_room.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V43__repair_hotel_pending_room_assignment_schema.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V44__allow_all_hotel_room_lifecycle_statuses.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V45__catalog_variants_and_order_snapshots.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V46__memorable_reference_codes.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V47__hotel_reservation_reference_codes.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V48__youpi_online_payment_attempts.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/backend/src/main/resources/production-migration/V49__catalog_variant_two_price_support.sql" dialect="GenericSQL" />
   </component>
 </project>

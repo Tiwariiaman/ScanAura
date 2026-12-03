@@ -13,4 +13,6 @@ public class CategoryRequest {
 
     private Integer displayOrder = 0;
 
+    private Boolean active;
+
 }

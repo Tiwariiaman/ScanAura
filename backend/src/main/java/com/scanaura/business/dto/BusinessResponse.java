@@ -1,6 +1,7 @@
 package com.scanaura.business.dto;
 
 import com.scanaura.common.enums.BusinessType;
+import com.scanaura.common.enums.OrderingMode;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,6 +20,10 @@ public class BusinessResponse {
     private String businessName;
 
     private BusinessType businessType;
+
+    private OrderingMode orderingMode;
+
+    private Boolean fullOrderingAvailable;
 
     private String logoUrl;
 

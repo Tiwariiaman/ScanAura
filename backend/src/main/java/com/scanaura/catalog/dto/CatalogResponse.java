@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.List;
 
 @Getter
 @Setter
@@ -26,7 +27,14 @@ public class CatalogResponse {
 
     private String description;
 
+    /** Effective price (offer price when present, otherwise original price). */
     private BigDecimal price;
+
+    private BigDecimal originalPrice;
+
+    private BigDecimal offerPrice;
+
+    private BigDecimal discountPercentage;
 
     private String imageUrl;
 
@@ -43,4 +51,6 @@ public class CatalogResponse {
     private Integer displayOrder;
 
     private Boolean active;
+
+    private List<CatalogVariantResponse> variants;
 }

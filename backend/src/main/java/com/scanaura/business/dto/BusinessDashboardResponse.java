@@ -1,6 +1,7 @@
 package com.scanaura.business.dto;
 
 import com.scanaura.common.enums.SubscriptionStatus;
+import com.scanaura.common.enums.BusinessType;
 import lombok.*;
 
 import java.util.UUID;
@@ -13,6 +14,8 @@ import java.util.UUID;
 public class BusinessDashboardResponse {
 
     private UUID businessId;
+
+    private BusinessType businessType;
 
     private String businessName;
 

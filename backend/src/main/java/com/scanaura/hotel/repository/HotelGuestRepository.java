@@ -1,0 +1,3 @@
+package com.scanaura.hotel.repository;
+import com.scanaura.business.entity.Business; import com.scanaura.hotel.entity.HotelGuest; import org.springframework.data.jpa.repository.JpaRepository; import java.util.List; import java.util.Optional; import java.util.UUID;
+public interface HotelGuestRepository extends JpaRepository<HotelGuest,UUID> { List<HotelGuest> findByBusinessOrderByCheckedInAtDesc(Business business); Optional<HotelGuest> findByIdAndBusiness(UUID id,Business business); boolean existsByReservation_Id(UUID reservationId); Optional<HotelGuest> findByReservation_Id(UUID reservationId); Optional<HotelGuest> findByBusinessAndRoom_RoomNumberAndCheckedOutAtIsNull(Business business, String roomNumber); }

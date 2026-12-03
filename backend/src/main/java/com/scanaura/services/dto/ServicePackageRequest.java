@@ -1,0 +1,3 @@
+package com.scanaura.services.dto;
+import jakarta.validation.constraints.*; import lombok.Getter; import lombok.Setter; import java.math.BigDecimal; import java.util.List; import java.util.UUID;
+@Getter @Setter public class ServicePackageRequest { @NotBlank @Size(max=160) private String name; @Size(max=1500) private String description; @DecimalMin(value="0.0",inclusive=false) private BigDecimal originalPrice; @DecimalMin(value="0.0",inclusive=false) private BigDecimal offerPrice; @Positive private Integer durationMinutes; @NotEmpty @Size(max=30) private List<UUID> serviceIds; private Boolean active=true; }
